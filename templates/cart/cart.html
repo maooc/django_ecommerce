@@ -42,7 +42,7 @@
                                     <small>Size: {{ item.size.name }}</small>
                                     <small>Colour: {{ item.colour.name }}</small>
                                 </td>
-                                <td>${{ item.product.get_price }}</td>
+                                <td>${{ item.product.price|floatformat:2 }}</td>
                                 <td>
                                     <div class="input-group mb-3" style="max-width: 120px;">
                                         <div class="input-group-prepend">
@@ -61,7 +61,7 @@
                                     </div>
                                 </td>
                                 <td>
-                                    ${{ item.get_total_item_price }}
+                                    ${{ item.total_price|floatformat:2 }}
                                 </td>
                                 <td>
                                     <a href="{% url 'cart:remove-from-cart' item.id %}"
@@ -107,7 +107,7 @@
                                 <span class="text-black">Subtotal</span>
                             </div>
                             <div class="col-md-6 text-right">
-                                <strong class="text-black">${{ order.get_subtotal }}</strong>
+                                <strong class="text-black">${{ order.subtotal|floatformat:2 }}</strong>
                             </div>
                         </div>
 
@@ -116,7 +116,7 @@
                                 <span class="text-black">Total</span>
                             </div>
                             <div class="col-md-6 text-right">
-                                <strong class="text-black">${{ order.get_total }}</strong>
+                                <strong class="text-black">${{ order.total|floatformat:2 }}</strong>
                             </div>
                         </div>
 

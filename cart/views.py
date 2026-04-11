@@ -35,6 +35,11 @@ logger = getLogger(__name__)
 stripe.api_key = settings.STRIPE_SECRET_KEY
 
 
+def to_cents(amount) -> int:
+    """Convert Decimal amount to cents for Stripe API."""
+    return int(amount * 100)
+
+
 class ProductListView(generic.ListView):
     template_name: str = 'cart/product_list.html'
 
@@ -213,7 +218,7 @@ class StripePaymentView(generic.FormView):
             try:
                 order = get_or_set_order_session(self.request)
                 payment_intent = stripe.PaymentIntent.create(
-                    amount=order.get_raw_total(),
+                    amount=to_cents(order.total),
                     currency='usd',
                     customer=self.request.user.customer.stripe_customer_id,
                     payment_method=payment_method,
@@ -224,7 +229,7 @@ class StripePaymentView(generic.FormView):
                     order=order,
                 )
                 payment_record.payment_intent_id = payment_intent["id"]
-                payment_record.amount = order.get_total()
+                payment_record.amount = order.total
                 payment_record.save(update_fields=['payment_intent_id', 'amount', ])
             except stripe.error.CardError as e:
                 err = e.error
@@ -244,14 +249,14 @@ class StripePaymentView(generic.FormView):
         order = get_or_set_order_session(self.request)
 
         payment_intent = stripe.PaymentIntent.create(
-            amount=order.get_raw_total(),
+            amount=to_cents(order.total),
             currency='usd',
             customer=user.customer.stripe_customer_id,
         )
 
         payment_record, _ = StripePayment.objects.get_or_create(order=order, )
         payment_record.payment_intent_id = payment_intent["id"],
-        payment_record.amount = order.get_total()
+        payment_record.amount = order.total
         payment_record.save(update_fields=['amount', 'payment_intent_id', ])
 
         cards = stripe.PaymentMethod.list(
