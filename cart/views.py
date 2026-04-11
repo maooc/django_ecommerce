@@ -1,5 +1,6 @@
 import datetime
 import json
+from decimal import Decimal
 from logging import getLogger
 from typing import Any, Dict, Union, List
 
@@ -213,7 +214,7 @@ class StripePaymentView(generic.FormView):
             try:
                 order = get_or_set_order_session(self.request)
                 payment_intent = stripe.PaymentIntent.create(
-                    amount=order.get_raw_total(),
+                    amount=int(order.total * 100),
                     currency='usd',
                     customer=self.request.user.customer.stripe_customer_id,
                     payment_method=payment_method,
@@ -224,11 +225,10 @@ class StripePaymentView(generic.FormView):
                     order=order,
                 )
                 payment_record.payment_intent_id = payment_intent["id"]
-                payment_record.amount = order.get_total()
+                payment_record.amount = order.total
                 payment_record.save(update_fields=['payment_intent_id', 'amount', ])
             except stripe.error.CardError as e:
                 err = e.error
-                # Error code will be authentication_required if authentication is needed
                 logger.debug("Code is: %s" % err.code)
                 stripe.PaymentIntent.retrieve(err.payment_intent['id'])
                 messages.warning(self.request, "Code is: %s" % err.code)
@@ -244,14 +244,14 @@ class StripePaymentView(generic.FormView):
         order = get_or_set_order_session(self.request)
 
         payment_intent = stripe.PaymentIntent.create(
-            amount=order.get_raw_total(),
+            amount=int(order.total * 100),
             currency='usd',
             customer=user.customer.stripe_customer_id,
         )
 
         payment_record, _ = StripePayment.objects.get_or_create(order=order, )
         payment_record.payment_intent_id = payment_intent["id"],
-        payment_record.amount = order.get_total()
+        payment_record.amount = order.total
         payment_record.save(update_fields=['amount', 'payment_intent_id', ])
 
         cards = stripe.PaymentMethod.list(
@@ -281,7 +281,7 @@ class ConfirmOrderView(generic.View):
             order=order,
             successful=True,
             raw_response=json.dumps(body),
-            amount=float(body["purchase_units"][0]["amount"]["value"]),
+            amount=Decimal(body["purchase_units"][0]["amount"]["value"]),
             payment_method=Payment.PAYPAL_PAYMENT_METHOD,
         )
         order.ordered = True
