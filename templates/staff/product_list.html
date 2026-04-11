@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load cart_template_tags %}
 
 {% block content %}
 
@@ -23,7 +24,7 @@
                                     {% for product in products %}
                                     <tr>
                                         <td>{{ product.title }}</td>
-                                        <td>${{ product.get_price }}</td>
+                                        <td>${{ product.get_price|money }}</td>
                                         <td>
                                             <a href="{{ product.get_update_url }}">Update</a>
                                             <a tabindex="0" class="btn btn-sm btn-primary" role='button'

@@ -1,5 +1,6 @@
 import datetime
 import json
+from decimal import Decimal
 from logging import getLogger
 from typing import Any, Dict, Union, List
 
@@ -281,7 +282,7 @@ class ConfirmOrderView(generic.View):
             order=order,
             successful=True,
             raw_response=json.dumps(body),
-            amount=float(body["purchase_units"][0]["amount"]["value"]),
+            amount=Decimal(body["purchase_units"][0]["amount"]["value"]),
             payment_method=Payment.PAYPAL_PAYMENT_METHOD,
         )
         order.ordered = True

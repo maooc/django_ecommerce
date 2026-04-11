@@ -1,8 +1,9 @@
 from decimal import Decimal
-from typing import Tuple
+from typing import Tuple, Optional
 
 from django.contrib.auth import get_user_model
 from django.db import models
+from django.db.models import Sum, F
 from django.shortcuts import reverse
 from django.utils.text import slugify
 
@@ -75,7 +76,7 @@ class Product(models.Model):
     available_sizes = models.ManyToManyField(SizeVariation)
     available_colours = models.ManyToManyField(ColourVariation)
     secondary_categories = models.ManyToManyField(to=Category, blank=True)
-    price = models.DecimalField(default=0, max_digits=9, decimal_places=2, )
+    price = models.DecimalField(default=0, max_digits=9, decimal_places=0)
     primary_category = models.ForeignKey(
         to=Category,
         on_delete=models.CASCADE,
@@ -100,8 +101,8 @@ class Product(models.Model):
     def get_delete_url(self) -> str:
         return reverse("staff:product-delete", kwargs={'pk': self.pk})
 
-    def get_price(self) -> str:
-        return "{:.2f}".format(self.price / 100)
+    def get_price(self) -> Decimal:
+        return self.price / Decimal('100')
 
     @property
     def in_stock(self) -> bool:
@@ -125,9 +126,8 @@ class OrderItem(models.Model):
     def get_raw_total_item_price(self) -> Decimal:
         return self.quantity * self.product.price
 
-    def get_total_item_price(self) -> str:
-        price = self.get_raw_total_item_price()  # 1000
-        return "{:.2f}".format(price / 100)
+    def get_total_item_price(self) -> Decimal:
+        return self.get_raw_total_item_price() / Decimal('100')
 
 
 class Order(models.Model):
@@ -159,25 +159,20 @@ class Order(models.Model):
     def reference_number(self) -> str:
         return f"ORDER-{self.pk}"
 
-    def get_raw_subtotal(self) -> float:
-        total = 0
-        for order_item in self.items.all():
-            total += order_item.get_raw_total_item_price()
-        return total
+    def get_raw_subtotal(self) -> Decimal:
+        result = self.items.aggregate(
+            total=Sum(F('quantity') * F('product__price'), default=Decimal('0'))
+        )
+        return result['total']
 
-    def get_subtotal(self) -> str:
-        subtotal = self.get_raw_subtotal()
-        return "{:.2f}".format(subtotal / 100)
+    def get_subtotal(self) -> Decimal:
+        return self.get_raw_subtotal() / Decimal('100')
 
-    def get_raw_total(self) -> float:
-        subtotal = self.get_raw_subtotal()
-        # add tax, add delivery, subtract discounts
-        # total = subtotal - discounts + tax + delivery
-        return subtotal
+    def get_raw_total(self) -> int:
+        return int(self.get_raw_subtotal())
 
-    def get_total(self) -> str:
-        total = self.get_raw_total()
-        return "{:.2f}".format(total / 100)
+    def get_total(self) -> Decimal:
+        return self.get_subtotal()
 
 
 class Payment(models.Model):
@@ -187,7 +182,7 @@ class Payment(models.Model):
         (PAYPAL_PAYMENT_METHOD, 'PayPal'),
     )
 
-    amount = models.FloatField()
+    amount = models.DecimalField(max_digits=9, decimal_places=2, default=0)
     raw_response = models.TextField()
     successful = models.BooleanField(default=False)
     timestamp = models.DateTimeField(auto_now_add=True)
@@ -202,12 +197,12 @@ class Payment(models.Model):
         return self.reference_number
 
     @property
-    def reference_number(self):
+    def reference_number(self) -> str:
         return f"PAYMENT-{self.order}-{self.pk}"
 
 
 class StripePayment(models.Model):
-    amount = models.FloatField(default=0)
+    amount = models.DecimalField(max_digits=9, decimal_places=2, default=0)
     successful = models.BooleanField(default=False)
     payment_intent_id = models.CharField(max_length=100)
     timestamp = models.DateTimeField(auto_now_add=True)

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load cart_template_tags %}
 
 {% block content %}
 
@@ -66,7 +67,7 @@
             </div>
 
             <div id='paymentInfo'>
-                <p>Order total: ${{ order.get_total }}</p>
+                <p>Order total: ${{ order.get_total|money }}</p>
                 <h4>Select a payment method</h4>
                 <div>
                     <a href="{% url 'cart:payment-stripe' %}" class="btn btn-secondary btn-block mb-3">Stripe</a>
@@ -127,7 +128,7 @@
             return actions.order.create({
                 purchase_units: [{
                     amount: {
-                        value: '{{ order.get_total }}'
+                        value: '{{ order.get_total|money }}'
                     }
                 }]
             });
