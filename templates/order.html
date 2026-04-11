@@ -27,16 +27,16 @@
                                     <tr>
                                         <td>{{ item.size.name }}, {{ item.colour.name }} of {{ item.product.title }} x
                                             {{ item.quantity }}</td>
-                                        <td>${{ item.get_total_item_price }}</td>
+                                        <td>${{ item.total_price|floatformat:2 }}</td>
                                     </tr>
                                     {% endfor %}
                                     <tr>
                                         <td>Subtotal</td>
-                                        <td>${{ order.get_subtotal }}</td>
+                                        <td>${{ order.subtotal|floatformat:2 }}</td>
                                     </tr>
                                     <tr>
                                         <td>Total</td>
-                                        <td>${{ order.get_total }}</td>
+                                        <td>${{ order.total|floatformat:2 }}</td>
                                     </tr>
                                 </tbody>
                             </table>

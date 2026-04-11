@@ -48,8 +48,8 @@ INSTALLED_APPS = [
 # endregion
 
 
-DEFAULT_FROM_EMAIL = env.str('DEFAULT_FROM_EMAIL', '')
-NOTIFY_EMAIL: str = env('NOTIFY_EMAIL', '')
+DEFAULT_FROM_EMAIL = env.str('DEFAULT_FROM_EMAIL', default='')
+NOTIFY_EMAIL: str = env.str('NOTIFY_EMAIL', default='')
 
 # Middleware
 # region
@@ -61,6 +61,7 @@ MIDDLEWARE: List[str] = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'allauth.account.middleware.AccountMiddleware',
 ]
 # endregion
 

@@ -1,12 +1,11 @@
 from decimal import Decimal
 from typing import Tuple
 
-from django.contrib.auth import get_user_model
+from django.conf import settings
 from django.db import models
+from django.db.models import Sum, F
 from django.shortcuts import reverse
 from django.utils.text import slugify
-
-User = get_user_model()
 
 
 class Category(models.Model):
@@ -33,7 +32,7 @@ class Address(models.Model):
     default = models.BooleanField(default=False)
     address_line_1 = models.CharField(max_length=150)
     address_line_2 = models.CharField(max_length=150)
-    user = models.ForeignKey(to=User, on_delete=models.CASCADE)
+    user = models.ForeignKey(to=settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     address_type = models.CharField(max_length=1, choices=ADDRESS_CHOICES)
 
     class Meta:
@@ -75,7 +74,7 @@ class Product(models.Model):
     available_sizes = models.ManyToManyField(SizeVariation)
     available_colours = models.ManyToManyField(ColourVariation)
     secondary_categories = models.ManyToManyField(to=Category, blank=True)
-    price = models.DecimalField(default=0, max_digits=9, decimal_places=2, )
+    price = models.DecimalField(default=0, max_digits=10, decimal_places=2)
     primary_category = models.ForeignKey(
         to=Category,
         on_delete=models.CASCADE,
@@ -100,9 +99,6 @@ class Product(models.Model):
     def get_delete_url(self) -> str:
         return reverse("staff:product-delete", kwargs={'pk': self.pk})
 
-    def get_price(self) -> str:
-        return "{:.2f}".format(self.price / 100)
-
     @property
     def in_stock(self) -> bool:
         return self.stock > 0
@@ -122,12 +118,9 @@ class OrderItem(models.Model):
     def __str__(self) -> str:
         return f"{self.quantity} x {self.product.title}"
 
-    def get_raw_total_item_price(self) -> Decimal:
+    @property
+    def total_price(self) -> Decimal:
         return self.quantity * self.product.price
-
-    def get_total_item_price(self) -> str:
-        price = self.get_raw_total_item_price()  # 1000
-        return "{:.2f}".format(price / 100)
 
 
 class Order(models.Model):
@@ -135,7 +128,7 @@ class Order(models.Model):
     ordered_date = models.DateTimeField(blank=True, null=True)
     ordered = models.BooleanField(default=False)
     user = models.ForeignKey(
-        to=User,
+        to=settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         blank=True, null=True,
     )
@@ -159,25 +152,16 @@ class Order(models.Model):
     def reference_number(self) -> str:
         return f"ORDER-{self.pk}"
 
-    def get_raw_subtotal(self) -> float:
-        total = 0
-        for order_item in self.items.all():
-            total += order_item.get_raw_total_item_price()
-        return total
+    @property
+    def subtotal(self) -> Decimal:
+        result = self.items.aggregate(
+            total=Sum(F('quantity') * F('product__price'))
+        )
+        return result['total'] or Decimal('0.00')
 
-    def get_subtotal(self) -> str:
-        subtotal = self.get_raw_subtotal()
-        return "{:.2f}".format(subtotal / 100)
-
-    def get_raw_total(self) -> float:
-        subtotal = self.get_raw_subtotal()
-        # add tax, add delivery, subtract discounts
-        # total = subtotal - discounts + tax + delivery
-        return subtotal
-
-    def get_total(self) -> str:
-        total = self.get_raw_total()
-        return "{:.2f}".format(total / 100)
+    @property
+    def total(self) -> Decimal:
+        return self.subtotal
 
 
 class Payment(models.Model):
@@ -187,7 +171,7 @@ class Payment(models.Model):
         (PAYPAL_PAYMENT_METHOD, 'PayPal'),
     )
 
-    amount = models.FloatField()
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
     raw_response = models.TextField()
     successful = models.BooleanField(default=False)
     timestamp = models.DateTimeField(auto_now_add=True)
@@ -198,41 +182,14 @@ class Payment(models.Model):
         related_name='payments',
     )
 
-    def __str__(self) -> str:
-        return self.reference_number
-
-    @property
-    def reference_number(self):
-        return f"PAYMENT-{self.order}-{self.pk}"
-
 
 class StripePayment(models.Model):
-    amount = models.FloatField(default=0)
-    successful = models.BooleanField(default=False)
     payment_intent_id = models.CharField(max_length=100)
     timestamp = models.DateTimeField(auto_now_add=True)
+    successful = models.BooleanField(default=False)
+    amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     order = models.ForeignKey(
         to=Order,
         on_delete=models.CASCADE,
         related_name='stripe_payments',
     )
-
-    def __str__(self) -> str:
-        return self.reference_number
-
-    @property
-    def reference_number(self) -> str:
-        return f"STRIPE-PAYMENT-{self.order}-{self.pk}"
-
-
-__all__ = (
-    'Category',
-    'Address',
-    'ColourVariation',
-    'SizeVariation',
-    'Product',
-    'OrderItem',
-    'Order',
-    'Payment',
-    'StripePayment',
-)
