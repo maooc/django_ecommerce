@@ -1,3 +1,4 @@
+from decimal import Decimal
 from django import template
 
 from cart.utils import get_or_set_order_session
@@ -12,4 +13,9 @@ def cart_item_count(request) -> int:
     return count
 
 
-__all__ = ('cart_item_count',)
+@register.filter
+def money(value) -> str:
+    return f"{Decimal(value):.2f}"
+
+
+__all__ = ('cart_item_count', 'money')

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load cart_template_tags %}
 
 {% block content %}
 
@@ -34,7 +35,7 @@
                                         <td><a href="{% url 'cart:order-detail' order.pk %}">#{{ order.reference_number }}</a></td>
                                         <td>{{ order.ordered_date }}</td>
                                         <td>{{ order.user.email }}</td>
-                                        <td>${{ order.get_total }}</td>
+                                        <td>${{ order.get_total|money }}</td>
                                         <td>{% if order.ordered %}Paid{% else %}Not paid{% endif %}</td>
                                     </tr>
                                     {% empty %}

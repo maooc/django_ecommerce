@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load cart_template_tags %}
 
 {% block content %}
 
@@ -27,16 +28,16 @@
                                     <tr>
                                         <td>{{ item.size.name }}, {{ item.colour.name }} of {{ item.product.title }} x
                                             {{ item.quantity }}</td>
-                                        <td>${{ item.get_total_item_price }}</td>
+                                        <td>${{ item.get_total_item_price|money }}</td>
                                     </tr>
                                     {% endfor %}
                                     <tr>
                                         <td>Subtotal</td>
-                                        <td>${{ order.get_subtotal }}</td>
+                                        <td>${{ order.get_subtotal|money }}</td>
                                     </tr>
                                     <tr>
                                         <td>Total</td>
-                                        <td>${{ order.get_total }}</td>
+                                        <td>${{ order.get_total|money }}</td>
                                     </tr>
                                 </tbody>
                             </table>

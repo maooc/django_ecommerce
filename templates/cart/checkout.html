@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load crispy_forms_tags %}
+{% load cart_template_tags %}
 
 {% block content %}
 
@@ -67,19 +68,19 @@
                                                 <strong class="mx-2">x</strong> {{ item.quantity }}
                                             </td>
                                             <td>
-                                                ${{ item.get_total_item_price }}
+                                                ${{ item.get_total_item_price|money }}
                                             </td>
                                         </tr>
                                         {% endfor %}
                                         <tr>
                                             <td><strong>Subtotal</strong></td>
-                                            <td>${{ order.get_subtotal }}</td>
+                                            <td>${{ order.get_subtotal|money }}</td>
                                         </tr>
                                         <tr>
                                             <td><strong class="text-black font-weight-bold">Order Total</strong></td>
                                             <td>
                                                 <strong class="text-black font-weight-bold">
-                                                    ${{ order.get_total }}
+                                                    ${{ order.get_total|money }}
                                                 </strong>
                                             </td>
                                         </tr>
