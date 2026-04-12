@@ -10,7 +10,7 @@ User = get_user_model()
 @receiver(signal=post_save, sender=User)
 def post_save_user_receiver(sender, instance, created, **kwargs):
     if created:
-        Customer.objects.create(user=instance)
+        Customer.objects.get_or_create(user=instance)
 
 
 __all__ = ('post_save_user_receiver',)
