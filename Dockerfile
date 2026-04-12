@@ -1,10 +1,11 @@
-FROM python:3.9.6-alpine3.14
+FROM python:3.9-alpine
 
 ENV PROJECT_DIR=/opt/project
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
 
 RUN true \
-    && apk add --upgrade \
-    && apk add \
+    && apk add --no-cache \
       musl-dev \
       build-base \
       postgresql-dev \
@@ -16,15 +17,15 @@ RUN true \
 WORKDIR $PROJECT_DIR
 
 COPY requirements.txt requirements.txt
-COPY . .
 
 RUN true \
     && python -m pip install --upgrade pip \
     && python -m pip install -r $PROJECT_DIR/requirements.txt
 
+COPY . .
+
 RUN mkdir -p $PROJECT_DIR/ecom/static
-RUN python $PROJECT_DIR/manage.py migrate
-RUN python $PROJECT_DIR/manage.py collectstatic
-RUN gunicorn ecom.wsgi:application -c $PROJECT_DIR/ecom/gunicorn.py
 
 EXPOSE 8000
+
+CMD sh -c "python manage.py migrate && python manage.py collectstatic --noinput && gunicorn ecom.wsgi:application -b 0.0.0.0:8000"
