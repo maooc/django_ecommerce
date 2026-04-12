@@ -23,8 +23,7 @@ RUN true \
     && python -m pip install -r $PROJECT_DIR/requirements.txt
 
 RUN mkdir -p $PROJECT_DIR/ecom/static
-RUN python $PROJECT_DIR/manage.py migrate
-RUN python $PROJECT_DIR/manage.py collectstatic
-RUN gunicorn ecom.wsgi:application -c $PROJECT_DIR/ecom/gunicorn.py
 
 EXPOSE 8000
+
+CMD python $PROJECT_DIR/manage.py migrate && python $PROJECT_DIR/manage.py collectstatic --noinput && gunicorn ecom.wsgi:application -c $PROJECT_DIR/ecom/gunicorn.py
