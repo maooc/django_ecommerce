@@ -16,15 +16,21 @@ RUN true \
 WORKDIR $PROJECT_DIR
 
 COPY requirements.txt requirements.txt
-COPY . .
 
 RUN true \
     && python -m pip install --upgrade pip \
     && python -m pip install -r $PROJECT_DIR/requirements.txt
 
+COPY . .
+
 RUN mkdir -p $PROJECT_DIR/ecom/static
-RUN python $PROJECT_DIR/manage.py migrate
-RUN python $PROJECT_DIR/manage.py collectstatic
-RUN gunicorn ecom.wsgi:application -c $PROJECT_DIR/ecom/gunicorn.py
+
+RUN addgroup -g 1000 appgroup && adduser -u 1000 -G appgroup -s /bin/sh -D appuser
+
+RUN chown -R appuser:appgroup $PROJECT_DIR
+
+USER appuser
+
+ENTRYPOINT ["sh", "-c", "python manage.py migrate && python manage.py collectstatic --noinput && gunicorn ecom.wsgi:application -c ecom/gunicorn.py"]
 
 EXPOSE 8000
