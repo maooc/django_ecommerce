@@ -179,6 +179,20 @@ class Order(models.Model):
         total = self.get_raw_total()
         return "{:.2f}".format(total / 100)
 
+    def check_stock_availability(self):
+        out_of_stock_items = []
+        for item in self.items.all():
+            product = item.product
+            if item.quantity > product.stock:
+                out_of_stock_items.append({
+                    'product': product,
+                    'product_title': product.title,
+                    'requested_quantity': item.quantity,
+                    'available_stock': product.stock,
+                    'deficit': item.quantity - product.stock
+                })
+        return out_of_stock_items
+
 
 class Payment(models.Model):
     PAYPAL_PAYMENT_METHOD: str = 'PayPal'
