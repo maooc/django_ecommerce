@@ -143,6 +143,27 @@ class CheckoutView(generic.FormView):
 
     def form_valid(self, form):
         order = get_or_set_order_session(self.request)
+
+        # 库存校验：检查购物车中每件商品的库存是否充足
+        out_of_stock_items = []
+        for item in order.items.all():
+            if item.quantity > item.product.stock:
+                out_of_stock_items.append({
+                    'product': item.product.title,
+                    'requested': item.quantity,
+                    'available': item.product.stock,
+                })
+
+        if out_of_stock_items:
+            for item_info in out_of_stock_items:
+                messages.error(
+                    self.request,
+                    f"商品 '{item_info['product']}' 库存不足。"
+                    f"您需要 {item_info['requested']} 件，"
+                    f"但当前库存仅剩 {item_info['available']} 件。"
+                )
+            return redirect("cart:summary")
+
         selected_shipping_address = form.cleaned_data.get(
             'selected_shipping_address'
         )
