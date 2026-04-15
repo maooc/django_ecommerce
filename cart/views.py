@@ -138,11 +138,31 @@ class CheckoutView(generic.FormView):
     template_name: str = 'cart/checkout.html'
     form_class = AddressForm
 
+    def get(self, request, *args, **kwargs):
+        order = get_or_set_order_session(self.request)
+        out_of_stock_items = order.check_stock_availability()
+        if out_of_stock_items:
+            for item in out_of_stock_items:
+                messages.warning(
+                    self.request,
+                    f"商品 \"{item['product_title']}\" 库存不足！您需要 {item['requested_quantity']} 件，但当前仅剩 {item['available_stock']} 件，缺货 {item['deficit']} 件。"
+                )
+            return redirect("cart:summary")
+        return super().get(request, *args, **kwargs)
+
     def get_success_url(self) -> str:
         return reverse("cart:payment")
 
     def form_valid(self, form):
         order = get_or_set_order_session(self.request)
+        out_of_stock_items = order.check_stock_availability()
+        if out_of_stock_items:
+            for item in out_of_stock_items:
+                messages.warning(
+                    self.request,
+                    f"商品 \"{item['product_title']}\" 库存不足！您需要 {item['requested_quantity']} 件，但当前仅剩 {item['available_stock']} 件，缺货 {item['deficit']} 件。"
+                )
+            return redirect("cart:summary")
         selected_shipping_address = form.cleaned_data.get(
             'selected_shipping_address'
         )
@@ -276,6 +296,17 @@ class ConfirmOrderView(generic.View):
     @staticmethod
     def post(request, *args, **kwargs) -> JsonResponse:
         order = get_or_set_order_session(request)
+        out_of_stock_items = order.check_stock_availability()
+        if out_of_stock_items:
+            error_messages = []
+            for item in out_of_stock_items:
+                error_messages.append(
+                    f"商品 \"{item['product_title']}\" 库存不足！您需要 {item['requested_quantity']} 件，但当前仅剩 {item['available_stock']} 件，缺货 {item['deficit']} 件。"
+                )
+            return JsonResponse({
+                "error": "Stock insufficient",
+                "messages": error_messages
+            }, status=400)
         body = json.loads(request.body)
         Payment.objects.create(
             order=order,
