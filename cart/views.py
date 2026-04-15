@@ -138,6 +138,20 @@ class CheckoutView(generic.FormView):
     template_name: str = 'cart/checkout.html'
     form_class = AddressForm
 
+    def dispatch(self, request, *args, **kwargs):
+        order = get_or_set_order_session(request)
+        insufficient_stock = order.check_stock_availability()
+        if insufficient_stock:
+            for item in insufficient_stock:
+                messages.error(
+                    request,
+                    f"商品「{item['product_title']}」库存不足。"
+                    f"您需要 {item['requested']} 件，但库存只有 {item['available']} 件，"
+                    f"缺少 {item['shortage']} 件。"
+                )
+            return redirect("cart:summary")
+        return super(CheckoutView, self).dispatch(request, *args, **kwargs)
+
     def get_success_url(self) -> str:
         return reverse("cart:payment")
 
